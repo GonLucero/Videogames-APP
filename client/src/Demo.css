@@ -377,3 +377,5 @@ footer {
 .game-dialog form button {
   justify-self: start;
 }
+
+.game-art{aspect-ratio:16/10}.game-art img{object-fit:cover}.game-art small{max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#15121de0}.game-pagination{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;padding:35px 0;font-size:12px}.game-pagination button{background:#26212f;color:#e3d4ff;border:1px solid #574969;border-radius:8px;padding:12px}.game-pagination button:disabled{opacity:.4}.detail-game-image{width:100%;border-radius:12px}.game-dialog a{display:inline-block;color:#c8b4ff;margin-top:15px}

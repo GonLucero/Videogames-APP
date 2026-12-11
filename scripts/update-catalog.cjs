@@ -1,0 +1,3 @@
+// Fetch public catalog metadata. Images remain hosted by Steam.
+const fs=require('fs');const {parseCatalog}=require('../client/api/games');
+(async()=>{const items=[];for(let start=0;start<300;start+=100){const url=`https://store.steampowered.com/search/results/?start=${start}&count=100&infinite=1&json=1&category1=998`;const response=await fetch(url);if(!response.ok)throw Error(`Catalog: ${response.status}`);const data=await response.json();items.push(...parseCatalog(data.results_html||''))}const unique=[...new Map(items.map(g=>[g.id,g])).values()];fs.writeFileSync(require('path').join(__dirname,'../client/src/games.json'),JSON.stringify(unique,null,2)+'\n');console.log(`${unique.length} games with images`);})();

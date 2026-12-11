@@ -1,27 +1,13 @@
 import React, { useState, useEffect } from "react";
 import "./Demo.css";
 import { normalizeGame, readCreated } from "./catalog";
-const games = [
-  ["Hollow Knight", "Exploración", "PC", 2017, 4.8, "#496e92", "HK"],
-  ["Celeste", "Plataformas", "Switch", 2018, 4.7, "#cf779b", "CE"],
-  ["Hades", "Acción", "PC", 2020, 4.9, "#af554d", "HA"],
-  ["Stardew Valley", "Simulación", "PC", 2016, 4.8, "#71955c", "SV"],
-  ["Portal 2", "Puzzles", "PC", 2011, 4.9, "#5d9aab", "P2"],
-  ["Dead Cells", "Acción", "Switch", 2018, 4.6, "#8469a5", "DC"],
-  ["Outer Wilds", "Exploración", "PlayStation", 2019, 4.9, "#ac8959", "OW"],
-  ["Journey", "Exploración", "PlayStation", 2012, 4.7, "#b17857", "JO"],
-].map(([name, genre, platform, year, rating, color, initials], id) => ({
-  id,
-  name,
-  genre,
-  platform,
-  year,
-  rating,
-  color,
-  initials,
-}));
+import games from "./games.json";
 const API = (process.env.REACT_APP_API_URL || "").replace(/\/$/, "");
 export default function App() {
+  const [nextOffset, setNextOffset] = useState(300);
+  const [page, setPage] = useState(1),
+    [loadingMore, setLoadingMore] = useState(false),
+    [moreAvailable, setMoreAvailable] = useState(true);
   const [catalog, setCatalog] = useState(games),
     [created, setCreated] = useState(readCreated),
     [source, setSource] = useState("demo"),
@@ -116,6 +102,49 @@ export default function App() {
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, []);
+  useEffect(() => setPage(1), [query, genre, sort, onlySaved]);
+  useEffect(() => {
+    if (API || !query.trim()) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`/api/games?search=${encodeURIComponent(query)}`, {
+        signal: controller.signal,
+      })
+        .then((r) => {
+          if (!r.ok) throw Error();
+          return r.json();
+        })
+        .then((data) => {
+          if (!controller.signal.aborted)
+            setCatalog((previous) => [
+              ...new Map(
+                [...previous, ...data.items].map((g) => [g.id, g]),
+              ).values(),
+            ]);
+        })
+        .catch(() => {});
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+  async function loadMore() {
+    setLoadingMore(true);
+    try {
+      const r = await fetch(`/api/games?start=${nextOffset}`);
+      if (!r.ok) throw Error();
+      const data = await r.json();
+      setCatalog((previous) => [
+        ...new Map([...previous, ...data.items].map((g) => [g.id, g])).values(),
+      ]);
+      setMoreAvailable(data.next < data.total);
+      setNextOffset(data.next);
+    } catch {
+    } finally {
+      setLoadingMore(false);
+    }
+  }
   const allGames = [...catalog, ...created];
   const visible = allGames
     .filter(
@@ -150,13 +179,7 @@ export default function App() {
           <div className="hero-mark" aria-hidden="true">
             ✳
           </div>
-          <small>
-            {source === "api"
-              ? "Catálogo conectado al backend"
-              : source === "unavailable"
-                ? "Backend no disponible · mostrando catálogo de ejemplo"
-                : "Catálogo de ejemplo · podés agregar tus propios juegos"}
-          </small>
+          <small>{catalog.length} videojuegos para descubrir</small>
         </section>
         <div className="toolbar">
           <button className="create-button" onClick={() => setCreating(true)}>
@@ -199,7 +222,7 @@ export default function App() {
           </select>
         </div>
         <div className="game-grid">
-          {visible.map((g) => (
+          {visible.slice((page - 1) * 24, page * 24).map((g) => (
             <article key={g.id}>
               <button
                 className="game-art"
@@ -212,20 +235,23 @@ export default function App() {
                     src={g.image}
                     alt=""
                     onError={(e) => {
-                      e.currentTarget.style.display = "none";
+                      if (!e.currentTarget.dataset.fallback) {
+                        e.currentTarget.dataset.fallback = "1";
+                        e.currentTarget.src = `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${String(g.id).replace("steam-", "")}/capsule_616x353.jpg`;
+                      }
                     }}
                   />
                 ) : (
                   <span>{g.initials}</span>
                 )}
-                <i>◆</i>
+
                 <small>{g.platform}</small>
               </button>
               <div className="game-meta">
                 <span>
                   {g.genre} · {g.year}
                 </span>
-                <b>★ {g.rating}</b>
+                <b>{g.rating ? `★ ${g.rating.toFixed(1)}` : ""}</b>
               </div>
               <div className="game-title">
                 <button onClick={() => setSelected(g)}>{g.name}</button>
@@ -246,6 +272,25 @@ export default function App() {
             </article>
           ))}
         </div>
+        <nav className="game-pagination" aria-label="Páginas de videojuegos">
+          <button disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
+            ← Anterior
+          </button>
+          <span>
+            {page} / {Math.max(1, Math.ceil(visible.length / 24))}
+          </span>
+          <button
+            disabled={page * 24 >= visible.length}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Siguiente →
+          </button>
+          {moreAvailable && (
+            <button disabled={loadingMore} onClick={loadMore}>
+              {loadingMore ? "Cargando…" : "Cargar más videojuegos"}
+            </button>
+          )}
+        </nav>
         {!visible.length && (
           <div className="empty">
             <h3>No hay juegos en esta vista</h3>
@@ -283,17 +328,23 @@ export default function App() {
             </button>
             <p className="eyebrow">{selected.genre}</p>
             <h2>{selected.name}</h2>
+            {selected.image && (
+              <img
+                className="detail-game-image"
+                src={selected.image}
+                alt={selected.name}
+              />
+            )}
             <p>
-              {selected.platform} · Lanzamiento: {selected.year} ·{" "}
-              {source === "api" ? "Puntuación:" : "Puntuación de ejemplo:"}{" "}
+              {selected.platform} · Lanzamiento: {selected.year} · Puntuación:{" "}
               {selected.rating}/5
             </p>
             <p>{selected.description}</p>
-            <p>
-              Una selección para descubrir experiencias memorables. Esta ficha
-              usa datos de demostración y arte tipográfico original; no
-              representa una tienda ni disponibilidad comercial.
-            </p>
+            {selected.store && (
+              <a href={selected.store} target="_blank" rel="noreferrer">
+                Ver información del juego ↗
+              </a>
+            )}
           </section>
         </div>
       )}
@@ -310,7 +361,7 @@ export default function App() {
             <p>
               {source === "api"
                 ? "Se guardará en el backend configurado."
-                : "Modo demo: se guarda solamente en este navegador."}
+                : "Se guarda en este navegador."}
             </p>
             <form onSubmit={createGame}>
               <label>

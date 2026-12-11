@@ -1,14 +1,11 @@
-# Playlog / Videogames
+# Videogames / Playlog
 
-Demo navegable del proyecto de Gonzalo Lucero.
+Explorador de videojuegos con portadas, búsqueda, filtros, ordenamiento, favoritos, fichas y creación de registros.
 
-## Interfaz actual
-Búsqueda, filtros por género, orden por puntuación/año/nombre, fichas y selección durante la sesión.
+Incluye un catálogo inicial de 300 juegos recuperados del catálogo público de Steam, con imágenes servidas por su CDN. La función `client/api/games.js` permite buscar otros títulos y cargar páginas adicionales; el catálogo no está limitado a los 300 iniciales. Los filtros y la paginación operan sobre todos los registros cargados.
 
-La interfaz funciona sin servidores ni claves. Los datos y puntuaciones/precios son ilustrativos y se identifican en pantalla. El arte es tipográfico, no fotografías de los productos o portadas oficiales. No procesa compras ni persiste cambios en un servidor.
-
-## Ejecutar
-Node.js 24.
+## Desarrollo
+Node 24.
 
 ```sh
 cd client
@@ -16,16 +13,9 @@ npm install --legacy-peer-deps
 npm start
 ```
 
-## Compilar
-```sh
-cd client
-npm run build
-```
+El desarrollo con CRA utiliza el catálogo inicial. Para las búsquedas remotas y la carga adicional desplegar también `client/api/games.js` en Vercel, o usar el backend original con `REACT_APP_API_URL`.
 
-Publicar `client/build`. Netlify: configuración incluida en `netlify.toml`. Vercel: raíz `client`, framework Create React App.
+`npm run build` genera `client/build`. `PUBLIC_URL` permite definir una subruta. `node scripts/update-catalog.cjs` actualiza los registros iniciales sin descargar las imágenes.
 
 ## Backend original
-El directorio `api/` conserva la implementación original como referencia del trabajo full stack. La demo visual actual usa un catálogo local y no está conectada a ese backend. No representa un sistema de producción.
-
-## Backend opcional
-Definir `REACT_APP_API_URL` con la URL del backend antes de compilar. El explorador consulta `/videogames` y el formulario envía `/videogame`. Sin backend, el catálogo y los juegos creados usan modo demo; las altas se guardan localmente.
+`api/` conserva la integración Express, PostgreSQL y RAWG. Al definir `REACT_APP_API_URL`, el frontend consulta `/videogames` y envía altas a `/videogame`. Sin backend las altas se guardan en el navegador.
