@@ -57,7 +57,7 @@ function parseCatalog(html) {
           .map((w) => w[0])
           .slice(0, 2)
           .join(""),
-        image: `https://cdn.akamai.steamstatic.com/steam/apps/${id}/header.jpg`,
+        image: decode(image),
         release,
         store: `https://store.steampowered.com/app/${id}/`,
       };

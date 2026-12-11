@@ -88,7 +88,7 @@ export default function App() {
   }
   const [query, setQuery] = useState(""),
     [genre, setGenre] = useState("Todos"),
-    [sort, setSort] = useState("rating"),
+    [sort, setSort] = useState("popular"),
     [selected, setSelected] = useState(null),
     [saved, setSaved] = useState([]),
     [onlySaved, setOnlySaved] = useState(false);
@@ -154,7 +154,7 @@ export default function App() {
         (!onlySaved || saved.includes(g.id)),
     )
     .sort((a, b) =>
-      sort === "name" ? a.name.localeCompare(b.name) : b[sort] - a[sort],
+      sort === "popular" ? 0 : sort === "name" ? a.name.localeCompare(b.name) : b[sort] - a[sort],
     );
   return (
     <div className="playlog">
@@ -216,7 +216,7 @@ export default function App() {
             value={sort}
             onChange={(e) => setSort(e.target.value)}
           >
-            <option value="rating">Mejor puntuación</option>
+            <option value="popular">Destacados</option><option value="rating">Mejor puntuación</option>
             <option value="year">Más recientes</option>
             <option value="name">Nombre A–Z</option>
           </select>
