@@ -1,32 +1,372 @@
-import './App.css';
-import {BrowserRouter, Route, Routes} from 'react-router-dom'
-import Inicio from './Componentes/Inicio';
-import Principal from './Componentes/Principal';
-import BarradeBusqueda from './Componentes/BarradeBusqueda';
-import Detalle from './Componentes/Detalle';
-import Crear from './Componentes/Crear';
-//ACÁ ABAJO LO QUE HAGO ES RENDERIZAR LOS COMPONENTES SEGUN SU RUTA
-//hago el ruteo
-
-//10) envuelvo todo en browserRouter
-function App() {
+import React, { useState, useEffect } from "react";
+import "./Demo.css";
+import { normalizeGame, readCreated } from "./catalog";
+const games = [
+  ["Hollow Knight", "Exploración", "PC", 2017, 4.8, "#496e92", "HK"],
+  ["Celeste", "Plataformas", "Switch", 2018, 4.7, "#cf779b", "CE"],
+  ["Hades", "Acción", "PC", 2020, 4.9, "#af554d", "HA"],
+  ["Stardew Valley", "Simulación", "PC", 2016, 4.8, "#71955c", "SV"],
+  ["Portal 2", "Puzzles", "PC", 2011, 4.9, "#5d9aab", "P2"],
+  ["Dead Cells", "Acción", "Switch", 2018, 4.6, "#8469a5", "DC"],
+  ["Outer Wilds", "Exploración", "PlayStation", 2019, 4.9, "#ac8959", "OW"],
+  ["Journey", "Exploración", "PlayStation", 2012, 4.7, "#b17857", "JO"],
+].map(([name, genre, platform, year, rating, color, initials], id) => ({
+  id,
+  name,
+  genre,
+  platform,
+  year,
+  rating,
+  color,
+  initials,
+}));
+const API = (process.env.REACT_APP_API_URL || "").replace(/\/$/, "");
+export default function App() {
+  const [catalog, setCatalog] = useState(games),
+    [created, setCreated] = useState(readCreated),
+    [source, setSource] = useState("demo"),
+    [creating, setCreating] = useState(false),
+    [formError, setFormError] = useState(""),
+    [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!API) return;
+    let active = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    fetch(`${API}/videogames`, { signal: controller.signal })
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then((data) => {
+        if (!Array.isArray(data) || !data.length) throw Error();
+        if (active) {
+          setCatalog(data.map(normalizeGame));
+          setSource("api");
+        }
+      })
+      .catch(() => {
+        if (active) setSource("unavailable");
+      })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      active = false;
+      controller.abort();
+      clearTimeout(timeout);
+    };
+  }, []);
+  async function createGame(e) {
+    e.preventDefault();
+    setFormError("");
+    const data = new FormData(e.currentTarget);
+    const name = data.get("name").trim(),
+      description = data.get("description").trim();
+    if (name.length < 3 || description.length < 15) {
+      setFormError(
+        "Ingresá un título de al menos 3 caracteres y una descripción de 15.",
+      );
+      return;
+    }
+    const item = {
+      name,
+      description,
+      genres: [data.get("genre")],
+      platforms: [data.get("platform")],
+      released: data.get("released"),
+      rating: 0,
+    };
+    setSaving(true);
+    try {
+      if (source === "api") {
+        const response = await fetch(`${API}/videogame`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(item),
+        });
+        if (!response.ok) throw Error("No se pudo guardar en el servidor.");
+      }
+      const next = [
+        ...created,
+        normalizeGame({ ...item, id: `local-${Date.now()}` }),
+      ];
+      setCreated(next);
+      try {
+        localStorage.setItem("playlog-created", JSON.stringify(next));
+      } catch {}
+      setCreating(false);
+    } catch (error) {
+      setFormError(error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+  const [query, setQuery] = useState(""),
+    [genre, setGenre] = useState("Todos"),
+    [sort, setSort] = useState("rating"),
+    [selected, setSelected] = useState(null),
+    [saved, setSaved] = useState([]),
+    [onlySaved, setOnlySaved] = useState(false);
+  useEffect(() => {
+    function close(e) {
+      if (e.key === "Escape") {
+        setSelected(null);
+        setCreating(false);
+      }
+    }
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, []);
+  const allGames = [...catalog, ...created];
+  const visible = allGames
+    .filter(
+      (g) =>
+        g.name.toLowerCase().includes(query.toLowerCase()) &&
+        (genre === "Todos" || g.genre === genre) &&
+        (!onlySaved || saved.includes(g.id)),
+    )
+    .sort((a, b) =>
+      sort === "name" ? a.name.localeCompare(b.name) : b[sort] - a[sort],
+    );
   return (
-    <BrowserRouter>
-    
-    <div className="App">
-      {/* Con el Routes envuelvo cada ruta, y se mueve solo entre esas rutas */}
-    <Routes>
-      <Route exact path="/" element={<Inicio/>} />
-      <Route exact path="/home" element={<Principal/>} />   
-      <Route exact path="/results/:name" element={<BarradeBusqueda/>} />
-      <Route exact path="/videogames/:id" element={<Detalle/>}/>
-      <Route path="/create" exact element={<Crear/>} />
-      
-    </Routes>
+    <div className="playlog">
+      <header>
+        <a href={process.env.PUBLIC_URL || "/"} className="brand">
+          playlog<span>✳</span>
+        </a>
+        <span>EXPLORAR / DESCUBRIR / JUGAR</span>
+        <a href="https://github.com/GonLucero/Videogames-APP">Ver código ↗</a>
+      </header>
+      <main>
+        <section className="hero">
+          <p className="eyebrow">TU PRÓXIMA GRAN HISTORIA</p>
+          <h1>
+            Un mundo nuevo.
+            <br />
+            <em>Una partida más.</em>
+          </h1>
+          <p>
+            Explorá una selección de videojuegos y encontrá tu próximo favorito.
+          </p>
+          <div className="hero-mark" aria-hidden="true">
+            ✳
+          </div>
+          <small>
+            {source === "api"
+              ? "Catálogo conectado al backend"
+              : source === "unavailable"
+                ? "Backend no disponible · mostrando catálogo de ejemplo"
+                : "Catálogo de ejemplo · podés agregar tus propios juegos"}
+          </small>
+        </section>
+        <div className="toolbar">
+          <button className="create-button" onClick={() => setCreating(true)}>
+            + Agregar juego
+          </button>
+          <h2>
+            La biblioteca <sup>{visible.length}</sup>
+          </h2>
+          <button
+            className={onlySaved ? "active" : ""}
+            onClick={() => setOnlySaved(!onlySaved)}
+          >
+            ♡ Mi selección ({saved.length})
+          </button>
+        </div>
+        <div className="filters">
+          <input
+            aria-label="Buscar videojuego"
+            placeholder="Buscá tu próximo juego…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <select
+            aria-label="Género"
+            value={genre}
+            onChange={(e) => setGenre(e.target.value)}
+          >
+            {["Todos", ...new Set(allGames.map((g) => g.genre))].map((g) => (
+              <option key={g}>{g}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Ordenar juegos"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+          >
+            <option value="rating">Mejor puntuación</option>
+            <option value="year">Más recientes</option>
+            <option value="name">Nombre A–Z</option>
+          </select>
+        </div>
+        <div className="game-grid">
+          {visible.map((g) => (
+            <article key={g.id}>
+              <button
+                className="game-art"
+                style={{ "--accent": g.color }}
+                onClick={() => setSelected(g)}
+                aria-label={`Ver ${g.name}`}
+              >
+                {g.image ? (
+                  <img
+                    src={g.image}
+                    alt=""
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <span>{g.initials}</span>
+                )}
+                <i>◆</i>
+                <small>{g.platform}</small>
+              </button>
+              <div className="game-meta">
+                <span>
+                  {g.genre} · {g.year}
+                </span>
+                <b>★ {g.rating}</b>
+              </div>
+              <div className="game-title">
+                <button onClick={() => setSelected(g)}>{g.name}</button>
+                <button
+                  aria-label={`Guardar ${g.name}`}
+                  aria-pressed={saved.includes(g.id)}
+                  onClick={() =>
+                    setSaved(
+                      saved.includes(g.id)
+                        ? saved.filter((id) => id !== g.id)
+                        : [...saved, g.id],
+                    )
+                  }
+                >
+                  {saved.includes(g.id) ? "♥" : "♡"}
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+        {!visible.length && (
+          <div className="empty">
+            <h3>No hay juegos en esta vista</h3>
+            <button
+              onClick={() => {
+                setQuery("");
+                setGenre("Todos");
+                setOnlySaved(false);
+              }}
+            >
+              Restablecer filtros
+            </button>
+          </div>
+        )}
+        <footer>
+          Diseño y desarrollo · Gonzalo Lucero
+          <span>Playlog / Videogames APP</span>
+        </footer>
+      </main>
+      {selected && (
+        <div className="modal-backdrop" onClick={() => setSelected(null)}>
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={selected.name}
+            className="game-dialog"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              autoFocus
+              onClick={() => setSelected(null)}
+              aria-label="Cerrar detalle"
+            >
+              Cerrar ×
+            </button>
+            <p className="eyebrow">{selected.genre}</p>
+            <h2>{selected.name}</h2>
+            <p>
+              {selected.platform} · Lanzamiento: {selected.year} ·{" "}
+              {source === "api" ? "Puntuación:" : "Puntuación de ejemplo:"}{" "}
+              {selected.rating}/5
+            </p>
+            <p>{selected.description}</p>
+            <p>
+              Una selección para descubrir experiencias memorables. Esta ficha
+              usa datos de demostración y arte tipográfico original; no
+              representa una tienda ni disponibilidad comercial.
+            </p>
+          </section>
+        </div>
+      )}
+      {creating && (
+        <div className="modal-backdrop">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label="Agregar videojuego"
+            className="game-dialog"
+          >
+            <button onClick={() => setCreating(false)}>Cerrar ×</button>
+            <h2>Un nuevo juego</h2>
+            <p>
+              {source === "api"
+                ? "Se guardará en el backend configurado."
+                : "Modo demo: se guarda solamente en este navegador."}
+            </p>
+            <form onSubmit={createGame}>
+              <label>
+                Título
+                <input
+                  autoFocus
+                  name="name"
+                  required
+                  minLength="3"
+                  maxLength="80"
+                />
+              </label>
+              <label>
+                Descripción
+                <textarea
+                  name="description"
+                  required
+                  minLength="15"
+                  maxLength="1000"
+                />
+              </label>
+              <label>
+                Género
+                <select name="genre">
+                  {[
+                    "Acción",
+                    "Exploración",
+                    "Plataformas",
+                    "Puzzles",
+                    "Simulación",
+                  ].map((g) => (
+                    <option key={g}>{g}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Plataforma
+                <select name="platform">
+                  <option>PC</option>
+                  <option>Switch</option>
+                  <option>PlayStation</option>
+                  <option>Xbox</option>
+                </select>
+              </label>
+              <label>
+                Lanzamiento
+                <input type="date" name="released" required />
+              </label>
+              {formError && <p role="alert">{formError}</p>}
+              <button disabled={saving} className="create-button" type="submit">
+                {saving ? "Guardando…" : "Guardar juego"}
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
-    
-    </BrowserRouter>
   );
 }
-
-export default App;

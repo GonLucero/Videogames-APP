@@ -1,8 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import {render,screen,fireEvent} from '@testing-library/react';
 import App from './App';
-
-test('renders learn react link', () => {
-  render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
-});
+test('filters the catalog and opens a game detail',()=>{render(<App/>);fireEvent.change(screen.getByLabelText('Buscar videojuego'),{target:{value:'Celeste'}});expect(screen.queryByRole('button',{name:'Ver Hades'})).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Ver Celeste'}));expect(screen.getByRole('dialog',{name:'Celeste'})).toBeInTheDocument();fireEvent.keyDown(document,{key:'Escape'});expect(screen.queryByRole('dialog')).not.toBeInTheDocument()});
+test('creates a game in demo mode and finds it in the catalog',()=>{render(<App/>);fireEvent.click(screen.getByRole('button',{name:'+ Agregar juego'}));const dialog=screen.getByRole('dialog',{name:'Agregar videojuego'});fireEvent.change(screen.getByLabelText('Título'),{target:{value:'Mi videojuego'}});fireEvent.change(screen.getByLabelText('Descripción'),{target:{value:'Una aventura creada para probar el formulario.'}});fireEvent.change(screen.getByLabelText('Lanzamiento'),{target:{value:'2026-12-01'}});fireEvent.submit(dialog.querySelector('form'));expect(screen.getByRole('button',{name:'Ver Mi videojuego'})).toBeInTheDocument()});

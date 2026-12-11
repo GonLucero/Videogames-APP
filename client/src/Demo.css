@@ -1,0 +1,379 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #101014;
+  color: #f6f4ff;
+  font-family: "DM Sans", sans-serif;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button,
+a,
+select {
+  touch-action: manipulation;
+}
+button {
+  cursor: pointer;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #c8b4ff;
+  outline-offset: 4px;
+}
+.playlog header {
+  max-width: 1280px;
+  margin: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 30px 36px;
+  border-bottom: 1px solid #303038;
+}
+.brand {
+  font:
+    700 30px "Space Grotesk",
+    sans-serif;
+}
+.brand span {
+  color: #baa0ff;
+  margin-left: 7px;
+}
+header > span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #9996a7;
+}
+header > a:last-child {
+  font-size: 13px;
+  color: #bbb5cd;
+}
+main {
+  max-width: 1280px;
+  margin: auto;
+  padding: 0 36px;
+}
+.hero {
+  position: relative;
+  padding: 70px 0 48px;
+  overflow: hidden;
+}
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #bca5ff;
+}
+.hero h1 {
+  font:
+    600 clamp(40px, 6vw, 78px)/1.05 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -3px;
+  margin: 22px 0;
+}
+.hero em {
+  font-style: normal;
+  color: #c1a9ff;
+}
+.hero > p:not(.eyebrow) {
+  color: #aaa5b9;
+  max-width: 450px;
+  line-height: 1.7;
+}
+.hero small {
+  display: block;
+  color: #817b91;
+  font-size: 11px;
+  margin-top: 25px;
+}
+.hero-mark {
+  position: absolute;
+  right: 70px;
+  top: 25px;
+  font-size: 300px;
+  line-height: 1;
+  color: #baa0ff;
+  transform: rotate(-15deg);
+  opacity: 0.65;
+  pointer-events: none;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+.toolbar h2 {
+  font-family: "Space Grotesk";
+  font-size: 26px;
+}
+.toolbar sup {
+  color: #a495c5;
+  font-size: 13px;
+}
+.toolbar button,
+.empty button {
+  border: 1px solid #46404f;
+  color: #cec6e2;
+  background: transparent;
+  padding: 12px 18px;
+  border-radius: 25px;
+}
+.toolbar button.active {
+  background: #bba2ff;
+  color: #201435;
+}
+.filters {
+  display: flex;
+  gap: 12px;
+  margin: 15px 0 30px;
+}
+.filters input,
+.filters select {
+  padding: 14px 18px;
+  background: #1c1b23;
+  border: 1px solid #34313e;
+  color: #d6d0e1;
+  border-radius: 9px;
+}
+.filters input {
+  flex: 1;
+  min-width: 100px;
+}
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 30px 22px;
+}
+.game-art {
+  width: 100%;
+  aspect-ratio: 4/4.5;
+  border: 1px solid #ffffff12;
+  border-radius: 14px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 70% 0%, var(--accent), transparent 80%), #15151c;
+  color: #fff;
+  transition: transform 0.25s;
+}
+.game-art:hover {
+  transform: translateY(-5px);
+}
+.game-art > span {
+  font: 700 clamp(40px, 6vw, 80px) "Space Grotesk";
+  letter-spacing: -6px;
+  position: relative;
+  z-index: 1;
+}
+.game-art i {
+  position: absolute;
+  font-style: normal;
+  font-size: 250px;
+  left: -30px;
+  top: 25px;
+  color: #ffffff12;
+  transform: rotate(20deg);
+}
+.game-art small {
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  background: #0005;
+}
+.game-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #9690a5;
+  margin: 16px 0 10px;
+}
+.game-meta b {
+  color: #d3c290;
+}
+.game-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.game-title button {
+  border: 0;
+  background: none;
+  color: #eee8f9;
+  padding: 0;
+  text-align: left;
+  font-size: 17px;
+  font-weight: 600;
+}
+.game-title button:last-child {
+  color: #bba2ff;
+  font-size: 23px;
+}
+.empty {
+  text-align: center;
+  padding: 70px;
+}
+footer {
+  border-top: 1px solid #33303a;
+  margin-top: 65px;
+  padding: 28px 0;
+  color: #888293;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #000b;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  z-index: 10;
+}
+.game-dialog {
+  background: #23202c;
+  border: 1px solid #625279;
+  border-radius: 18px;
+  padding: 35px;
+  max-width: 600px;
+  line-height: 1.8;
+}
+.game-dialog > button {
+  float: right;
+  background: none;
+  border: 0;
+  color: #c8b4ff;
+}
+.game-dialog h2 {
+  font: 600 38px "Space Grotesk";
+}
+@media (max-width: 900px) {
+  .game-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .hero-mark {
+    right: -70px;
+    opacity: 0.2;
+  }
+  .hero h1 {
+    position: relative;
+    z-index: 1;
+  }
+}
+@media (max-width: 600px) {
+  .playlog header,
+  main {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  header > span {
+    display: none;
+  }
+  .hero {
+    padding-top: 45px;
+  }
+  .hero h1 {
+    letter-spacing: -2px;
+  }
+  .filters {
+    flex-wrap: wrap;
+  }
+  .filters input {
+    flex-basis: 100%;
+  }
+  .filters select {
+    flex: 1;
+    width: 40%;
+  }
+  .toolbar h2 {
+    font-size: 21px;
+  }
+  .toolbar button {
+    padding: 10px;
+    font-size: 12px;
+  }
+  .game-grid {
+    gap: 24px 14px;
+  }
+  .game-title button {
+    font-size: 15px;
+  }
+  .game-meta {
+    font-size: 9px;
+  }
+  .game-art > span {
+    font-size: 55px;
+  }
+  footer {
+    gap: 20px;
+  }
+  .hero-mark {
+    font-size: 250px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+.game-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.create-button {
+  background: #baa0ff;
+  border: 0;
+  padding: 12px 16px;
+  border-radius: 22px;
+  color: #21162f;
+}
+.toolbar {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.toolbar h2 {
+  margin-right: auto;
+}
+.game-dialog {
+  max-height: 90vh;
+  overflow: auto;
+}
+.game-dialog form {
+  display: grid;
+  gap: 12px;
+}
+.game-dialog label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.game-dialog input,
+.game-dialog textarea,
+.game-dialog select {
+  font: inherit;
+  color: #f6f0ff;
+  background: #16121d;
+  border: 1px solid #625279;
+  padding: 10px;
+  border-radius: 6px;
+}
+.game-dialog form button {
+  justify-self: start;
+}
