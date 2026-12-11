@@ -64,6 +64,47 @@ function parseCatalog(html) {
     })
     .filter(Boolean);
 }
+async function enrichImages(items) {
+  const result = items.map((item) => ({ ...item, imageSmall: item.image }));
+  for (let start = 0; start < result.length; start += 50) {
+    const batch = result.slice(start, start + 50);
+    const input = {
+      ids: batch.map((item) => ({
+        appid: Number(item.id.replace("steam-", "")),
+      })),
+      context: { language: "english", country_code: "US" },
+      data_request: { include_assets: true },
+    };
+    try {
+      const response = await fetch(
+        "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" +
+          encodeURIComponent(JSON.stringify(input)),
+        { signal: AbortSignal.timeout(6000) },
+      );
+      if (!response.ok) continue;
+      const data = await response.json();
+      const assets = new Map(
+        (data.response?.store_items || []).map((item) => [
+          String(item.id),
+          item.assets,
+        ]),
+      );
+      for (const item of batch) {
+        const asset = assets.get(item.id.replace("steam-", ""));
+        const file =
+          asset?.main_capsule_2x ||
+          asset?.main_capsule ||
+          asset?.header_2x ||
+          asset?.header;
+        if (file && asset.asset_url_format)
+          item.image =
+            "https://shared.fastly.steamstatic.com/store_item_assets/" +
+            asset.asset_url_format.replace("${FILENAME}", file);
+      }
+    } catch {}
+  }
+  return result;
+}
 async function handler(req, res) {
   try {
     const start = Math.max(0, Math.min(Number(req.query?.start) || 0, 100000));
@@ -82,13 +123,11 @@ async function handler(req, res) {
     if (!upstream.ok) throw Error();
     const data = await upstream.json();
     res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=3600");
-    res
-      .status(200)
-      .json({
-        items: parseCatalog(data.results_html || ""),
-        total: Number(data.total_count) || 0,
-        next: start + 100,
-      });
+    res.status(200).json({
+      items: await enrichImages(parseCatalog(data.results_html || "")),
+      total: Number(data.total_count) || 0,
+      next: start + 100,
+    });
   } catch {
     res
       .status(502)
@@ -97,3 +136,5 @@ async function handler(req, res) {
 }
 module.exports = handler;
 module.exports.parseCatalog = parseCatalog;
+
+module.exports.enrichImages = enrichImages;

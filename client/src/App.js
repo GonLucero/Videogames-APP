@@ -154,7 +154,11 @@ export default function App() {
         (!onlySaved || saved.includes(g.id)),
     )
     .sort((a, b) =>
-      sort === "popular" ? 0 : sort === "name" ? a.name.localeCompare(b.name) : b[sort] - a[sort],
+      sort === "popular"
+        ? 0
+        : sort === "name"
+          ? a.name.localeCompare(b.name)
+          : b[sort] - a[sort],
     );
   return (
     <div className="playlog">
@@ -216,7 +220,8 @@ export default function App() {
             value={sort}
             onChange={(e) => setSort(e.target.value)}
           >
-            <option value="popular">Destacados</option><option value="rating">Mejor puntuación</option>
+            <option value="popular">Destacados</option>
+            <option value="rating">Mejor puntuación</option>
             <option value="year">Más recientes</option>
             <option value="name">Nombre A–Z</option>
           </select>
@@ -234,10 +239,12 @@ export default function App() {
                   <img
                     src={g.image}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     onError={(e) => {
                       if (!e.currentTarget.dataset.fallback) {
                         e.currentTarget.dataset.fallback = "1";
-                        e.currentTarget.src = `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${String(g.id).replace("steam-", "")}/capsule_616x353.jpg`;
+                        e.currentTarget.src = g.imageSmall || g.image;
                       }
                     }}
                   />
@@ -354,30 +361,42 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             aria-label="Agregar videojuego"
-            className="game-dialog"
+            className="game-dialog create-dialog"
           >
-            <button onClick={() => setCreating(false)}>Cerrar ×</button>
-            <h2>Un nuevo juego</h2>
+            <button
+              className="close-create"
+              onClick={() => setCreating(false)}
+              aria-label="Cerrar formulario"
+            >
+              ×
+            </button>
+            <p className="eyebrow">TU BIBLIOTECA / NUEVO REGISTRO</p>
+            <h2>
+              Agregá tu próximo juego<span>.</span>
+            </h2>
             <p>
               {source === "api"
                 ? "Se guardará en el backend configurado."
                 : "Se guarda en este navegador."}
             </p>
             <form onSubmit={createGame}>
-              <label>
+              <label className="form-wide">
                 Título
                 <input
                   autoFocus
                   name="name"
+                  placeholder="Por ejemplo, Hollow Knight"
                   required
                   minLength="3"
                   maxLength="80"
                 />
               </label>
-              <label>
+              <label className="form-wide">
                 Descripción
                 <textarea
                   name="description"
+                  placeholder="¿De qué se trata? Contá qué lo hace especial."
+                  rows="4"
                   required
                   minLength="15"
                   maxLength="1000"
@@ -387,14 +406,20 @@ export default function App() {
                 Género
                 <select name="genre">
                   {[
-                    "Acción",
-                    "Exploración",
-                    "Plataformas",
-                    "Puzzles",
-                    "Simulación",
-                  ].map((g) => (
-                    <option key={g}>{g}</option>
-                  ))}
+                    ...new Set([
+                      "Acción",
+                      "Aventura",
+                      "RPG",
+                      "Plataformas",
+                      "Puzzles",
+                      "Simulación",
+                      ...allGames.map((g) => g.genre),
+                    ]),
+                  ]
+                    .sort()
+                    .map((g) => (
+                      <option key={g}>{g}</option>
+                    ))}
                 </select>
               </label>
               <label>
@@ -410,10 +435,23 @@ export default function App() {
                 Lanzamiento
                 <input type="date" name="released" required />
               </label>
-              {formError && <p role="alert">{formError}</p>}
-              <button disabled={saving} className="create-button" type="submit">
-                {saving ? "Guardando…" : "Guardar juego"}
-              </button>
+              {formError && (
+                <p className="form-wide form-error" role="alert">
+                  {formError}
+                </p>
+              )}
+              <div className="create-actions form-wide">
+                <button type="button" onClick={() => setCreating(false)}>
+                  Cancelar
+                </button>
+                <button
+                  disabled={saving}
+                  className="create-button"
+                  type="submit"
+                >
+                  {saving ? "Guardando…" : "Guardar juego →"}
+                </button>
+              </div>
             </form>
           </section>
         </div>
